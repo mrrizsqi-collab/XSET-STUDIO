@@ -1,0 +1,6 @@
+{
+  "name": "SET STUDIO",
+  "description": "Pencatatan operasional harian supir, kasbon crew, foto nota, backup JSON, dan laporan keuangan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

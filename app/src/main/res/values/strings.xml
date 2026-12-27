@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">SET STUDIO</string>
+    <string name="nav_catatan">Catatan</string>
+    <string name="nav_laporan">Laporan</string>
+    <string name="nav_nama">Nama</string>
+    <string name="tab_pengeluaran_supir">Pengeluaran Supir</string>
+    <string name="tab_kasbon_crew">Kasbon Crew</string>
+    <string name="action_tambah">Tambah</string>
+    <string name="action_simpan">Simpan</string>
+    <string name="action_batal">Batal</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_hapus">Hapus</string>
+    <string name="action_tutup">Tutup</string>
+    <string name="label_belum_lunas">Belum Lunas</string>
+    <string name="label_lunas">Lunas</string>
+    <string name="cd_app_logo">Logo SET STUDIO</string>
+    <string name="cd_lihat_nota">Lihat foto nota</string>
+    <string name="cd_edit_item">Edit data</string>
+    <string name="cd_hapus_item">Hapus data</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="cd_toggle_status">Ubah status kasbon</string>
+    <string name="cd_pilih_tanggal">Pilih tanggal</string>
+    <string name="cd_hapus_foto">Hapus foto nota</string>
+    <string name="cd_close_dialog">Tutup jendela</string>
+</resources>
