@@ -51,9 +51,19 @@ class LocalRoomStorage(
         if (!alreadySeeded && dao.countPersons() == 0) {
             val sample = SeedData.buildSampleBackup()
             dao.replaceAllData(sample.persons, sample.expenses, sample.kasbons)
-            prefs.edit().putBoolean(KEY_INITIAL_SEEDED, true).apply()
-        } else if (!alreadySeeded) {
-            prefs.edit().putBoolean(KEY_INITIAL_SEEDED, true).apply()
+            prefs.edit()
+                .putBoolean(KEY_INITIAL_SEEDED, true)
+                .putBoolean(KEY_CLEARED_LEGACY_SAMPLES, true)
+                .apply()
+        } else {
+            if (!alreadySeeded) {
+                prefs.edit().putBoolean(KEY_INITIAL_SEEDED, true).apply()
+            }
+            if (!prefs.getBoolean(KEY_CLEARED_LEGACY_SAMPLES, false)) {
+                dao.clearLegacySampleExpenses()
+                dao.clearLegacySampleKasbons()
+                prefs.edit().putBoolean(KEY_CLEARED_LEGACY_SAMPLES, true).apply()
+            }
         }
     }
 
@@ -242,6 +252,7 @@ class LocalRoomStorage(
     companion object {
         private const val PREFS_NAME = "set_studio_prefs"
         private const val KEY_INITIAL_SEEDED = "initial_seed_completed"
+        private const val KEY_CLEARED_LEGACY_SAMPLES = "cleared_legacy_samples_v1"
 
         fun create(context: Context): SetStudioStorage {
             val db = SetStudioDatabase.getInstance(context)

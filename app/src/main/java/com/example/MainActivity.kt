@@ -59,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -88,6 +89,7 @@ import com.example.ui.theme.SetStudioTheme
 import com.example.viewmodel.CatatanTab
 import com.example.viewmodel.MainDestination
 import com.example.viewmodel.SetStudioViewModel
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -134,6 +136,7 @@ fun SetStudioApp(viewModel: SetStudioViewModel = viewModel()) {
     var showLogoutDialog by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val uiScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         viewModel.snackbarMessage.collect { msg ->
@@ -321,6 +324,9 @@ fun SetStudioApp(viewModel: SetStudioViewModel = viewModel()) {
                                 onDateRangeChange = viewModel::updateReportDateRange,
                                 onExportCsv = { uri, csv ->
                                     viewModel.exportCsvToUri(context, uri, csv)
+                                },
+                                onShowMessage = { msg ->
+                                    uiScope.launch { snackbarHostState.showSnackbar(msg) }
                                 }
                             )
 

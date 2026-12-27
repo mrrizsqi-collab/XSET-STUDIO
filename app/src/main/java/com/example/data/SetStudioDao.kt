@@ -82,6 +82,12 @@ interface SetStudioDao {
     @Query("DELETE FROM kasbons")
     suspend fun clearKasbons()
 
+    @Query("DELETE FROM expenses WHERE id IN ('exp-1','exp-2','exp-3','exp-4','exp-5','exp-6','exp-7','exp-8')")
+    suspend fun clearLegacySampleExpenses()
+
+    @Query("DELETE FROM kasbons WHERE id IN ('ksb-1','ksb-2','ksb-3','ksb-4','ksb-5')")
+    suspend fun clearLegacySampleKasbons()
+
     @Transaction
     suspend fun replaceAllData(
         persons: List<PersonEntity>,
