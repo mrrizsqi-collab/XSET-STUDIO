@@ -27,45 +27,72 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
 
-      - name: Accept Android SDK licenses & install required platform
+      - name: Accept licenses & install Android SDK 37.0
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36" "platforms;android-37" || true
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "Using ANDROID_SDK_ROOT=$SDK_ROOT"
+
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          set -o pipefail
+
+          # Ensure latest cmdline-tools so Android 37.0 packages are visible
+          sdkmanager --install "cmdline-tools;latest" "platform-tools" || true
+
+          # Re-accept licenses in case newer packages introduced updated terms
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          set -o pipefail
+
+          # Install exact SDK platform & build-tools required by app/build.gradle.kts
+          # (compileSdk = release(37) { minorApiLevel = 0 } -> platforms;android-37.0)
+          echo "Checking available Android 37 SDK packages..."
+          sdkmanager --list | grep -E "platforms;android-3[67]|build-tools;3[67]" || true
+
+          sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" || \
+            sdkmanager --channel=1 --install "platforms;android-37.0" "build-tools;37.0.0" || \
+            sdkmanager --install "platforms;android-37" "build-tools;36.0.0" || \
+            echo "Warning: explicit SDK install failed, letting Gradle try auto-download."
+
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
 
       - name: Ensure debug.keystore exists for debugConfig signing
         run: |
           if [ ! -f debug.keystore ]; then
-            if [ -f debug.keystore.base64 ]; then
-              tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
-            else
-              keytool -genkeypair -v \
-                -keystore debug.keystore \
-                -storepass android \
-                -alias androiddebugkey \
-                -keypass android \
-                -keyalg RSA \
-                -keysize 2048 \
-                -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
+            if [ -s debug.keystore.base64 ]; then
+              tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore || rm -f debug.keystore
             fi
           fi
-
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+          if [ ! -s debug.keystore ] || ! keytool -list -keystore debug.keystore -storepass android >/dev/null 2>&1; then
+            echo "Generating fresh debug.keystore..."
+            rm -f debug.keystore
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace
 
       - name: Rename and prepare APK
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/SET-STUDIO-debug.apk
+          ls -lh dist/SET-STUDIO-debug.apk
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
@@ -107,12 +134,22 @@ jobs:
       - name: Set up Android SDK
         if: steps.check_secrets.outputs.ready == 'true'
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
 
-      - name: Accept Android SDK licenses & install required platform
+      - name: Accept licenses & install Android SDK 37.0
         if: steps.check_secrets.outputs.ready == 'true'
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36" "platforms;android-37" || true
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          set -o pipefail
+          sdkmanager --install "cmdline-tools;latest" "platform-tools" || true
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          set -o pipefail
+          sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" || \
+            sdkmanager --channel=1 --install "platforms;android-37.0" "build-tools;37.0.0" || true
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" || true
 
       - name: Set up Gradle
         if: steps.check_secrets.outputs.ready == 'true'
@@ -121,19 +158,17 @@ jobs:
       - name: Decode release keystore
         if: steps.check_secrets.outputs.ready == 'true'
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-
-      - name: Make gradlew executable
-        if: steps.check_secrets.outputs.ready == 'true'
-        run: chmod +x gradlew
+          echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > my-upload-key.jks
 
       - name: Build Release APK
         if: steps.check_secrets.outputs.ready == 'true'
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace
 
-      - name: Rename and upload Release APK artifact
+      - name: Rename and prepare Release APK
         if: steps.check_secrets.outputs.ready == 'true'
         run: |
           mkdir -p dist
